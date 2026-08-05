@@ -2,3 +2,5 @@ results/
 __pycache__/
 *.pyc
 temp/
+all_results/
+*.csv
