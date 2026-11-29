@@ -1,8 +1,8 @@
-# Adaptive Non-Blind Image Deblurring with Space-Variant Gradient and Noise Modelling
+# Adaptive Non-Blind Image Deblurring with Local Gradient Statistics and Hyper-Laplacian Noise Modeling
 
 ## Tested Environment
 - OS: Linux
-- Python: 3.10.19
+- Python: 3.12.16
 
 ---
 
@@ -21,7 +21,7 @@ All dependencies are standard scientific Python libraries and can be installed v
 
 ## Setup
 ```bash
-conda create -n deblur python=3.10.19 -y
+conda create -n deblur python=3.12.16 -y
 conda activate deblur
 pip install -r requirements.txt
 ```
@@ -52,7 +52,8 @@ No proprietary, private, or restricted data are involved.
   Entry point for all experiments.  
 
 - `./src/`  
-  Contains the core implementation of the proposed adaptive non-blind image deblurring algorithm.
+  Contains the core implementation of the proposed adaptive non-blind image deblurring algorithm.  
+  `src/deconv_gpu.py` is an optional GPU version of the deconvolution (see below).
   
 The implementation follows the mathematical formulation described in Section 4 of the manuscript.
 
@@ -76,6 +77,13 @@ bash RUN.sh
 ```bash
 bash RUN.sh
 ```
+
+### 4. GPU (optional)
+  The deconvolutions can be solved on an NVIDIA GPU with CuPy. Install the CuPy package that matches your CUDA version (e.g., `pip install cupy-cuda12x`) and set `DEBLUR_GPU=1`:
+```bash
+DEBLUR_GPU=1 bash RUN.sh
+```
+  The output images are the same as on the CPU.
 
 ---
 

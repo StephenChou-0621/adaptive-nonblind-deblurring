@@ -31,8 +31,13 @@ def y_grad_map(B):
     return convolve2d(B, gy, mode="same", boundary="symm")
 
 
-def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
-    def fast_deconvolution(yin, k, alpha, alpha_n, lam):
+N_INNER = 16  # w/x alternations per beta (the submitted version used 1, which does not converge)
+
+
+def deconv(blurimg, alpha, alpha_n, lam, kernel=None, boundary_mask=True, n_inner=N_INNER):
+    # boundary_mask: the data term is evaluated only on the observed pixels, not on the mirror padding
+    # (revision; boundary_mask=False, n_inner=1 reproduces the submitted version)
+    def fast_deconvolution(yin, k, alpha, alpha_n, lam, mask):
         def denominator(y, k):
             def psf2otf(k, size_y):
                 K = np.zeros(size_y, dtype=np.complex128)
@@ -63,7 +68,7 @@ def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
 
         def solve_img(v, beta, alpha):
             def compute_w1(v, beta):
-                ans = np.sign(v) * np.max(np.abs(v) - 1 / beta, 0)
+                ans = np.sign(v) * np.maximum(np.abs(v) - 1 / beta, 0)
                 return ans
 
             def compute_w23(v, beta):
@@ -105,7 +110,8 @@ def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
                 )  # 2/3|v|<|r|<|v| and sign(r)=sign(v) -> equ(13)
                 root[~c1] = 0
                 root = np.real(root)
-                ans = np.max(root, axis=1)
+                # largest valid root in the direction of v (np.max alone returned 0 for every v < 0)
+                ans = np.max(root * np.sign(vv), axis=1) * np.sign(v)
                 return ans
 
             def compute_w12(v, beta):
@@ -147,7 +153,8 @@ def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
                 )  # 2/3|v|<|r|<|v| and sign(r)=sign(v) -> equ(13)
                 root[~c1] = 0
                 root = np.real(root)
-                ans = np.max(root, axis=1)
+                # largest valid root in the direction of v (np.max alone returned 0 for every v < 0)
+                ans = np.max(root * np.sign(vv), axis=1) * np.sign(v)
                 return ans
 
             def newton_w(v, beta, alpha):
@@ -210,33 +217,36 @@ def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
         beta_g = betas
 
         for i in range(len(betas)):
-            # w-subproblem
-            Wn = solve_img(
-                youtn, beta_n[i], alpha_n
-            )  # *const -> denoise; /const -> deblur
-            Wx = solve_img(
-                youtx, beta_g[i], alpha
-            )  # *const -> deblur; /const -> denoise
-            Wy = solve_img(youty, beta_g[i], alpha)
+            for _ in range(n_inner):
+                # w-subproblem
+                Wn = solve_img(
+                    youtn, beta_n[i], alpha_n
+                )  # *const -> denoise; /const -> deblur
+                if mask is not None:
+                    Wn = np.where(mask, Wn, youtn)  # padded pixels: no data term
+                Wx = solve_img(
+                    youtx, beta_g[i], alpha
+                )  # *const -> deblur; /const -> denoise
+                Wy = solve_img(youty, beta_g[i], alpha)
 
-            # x-subproblem
-            Wxx = np.roll(Wx, 1, axis=1) - Wx
-            Wyy = np.roll(Wy, 1, axis=0) - Wy
-            Wnn = np.fft.ifft2(np.fft.fft2(Wn) * K.conj()).real
+                # x-subproblem
+                Wxx = np.roll(Wx, 1, axis=1) - Wx
+                Wyy = np.roll(Wy, 1, axis=0) - Wy
+                Wnn = np.fft.ifft2(np.fft.fft2(Wn) * K.conj()).real
 
-            W = -Wnn + gamma * (Wxx + Wyy)
-            W = np.fft.fft2(W)
+                W = -Wnn + gamma * (Wxx + Wyy)
+                W = np.fft.fft2(W)
 
-            Denom = Denom1 + Denom2 * gamma
-            Fyout = (W + Nomin1) / Denom
-            yout = np.fft.ifft2(Fyout).real
-            yout = np.clip(yout, 0, 1)
+                Denom = Denom1 + Denom2 * gamma
+                Fyout = (W + Nomin1) / Denom
+                yout = np.fft.ifft2(Fyout).real
+                yout = np.clip(yout, 0, 1)
 
-            # update youtx and youty (gradient) and youtn
-            youtx = np.roll(yout, -1, axis=1) - yout
-            youty = np.roll(yout, -1, axis=0) - yout
+                # update youtx and youty (gradient) and youtn
+                youtx = np.roll(yout, -1, axis=1) - yout
+                youty = np.roll(yout, -1, axis=0) - yout
 
-            youtn = yin - np.fft.ifft2(np.fft.fft2(yout) * K).real
+                youtn = yin - np.fft.ifft2(np.fft.fft2(yout) * K).real
         return yout
 
     psf = kernel
@@ -263,9 +273,13 @@ def deconv(blurimg, alpha, alpha_n, lam, kernel=None):
                     nn = n
                 temp[m, n] = temp[mm, nn]
     blurimg = temp.copy()
+    mask = None
+    if boundary_mask:
+        mask = np.zeros(blurimg.shape, dtype=bool)
+        mask[k_size : k_size + M, k_size : k_size + N] = True
 
     # deconvolution
-    x = fast_deconvolution(blurimg, psf, alpha, alpha_n, lam)
+    x = fast_deconvolution(blurimg, psf, alpha, alpha_n, lam, mask)
 
     # remove padding
     x = x[k_size : k_size + M, k_size : k_size + N]

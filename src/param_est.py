@@ -71,6 +71,18 @@ def local_std(Bg, L):
     return np.sqrt(ms_local)
 
 
+def knee_noise_stats(sort_g_std):
+    """Gradient-noise std and its window-to-window fluctuation from the knee of the ascending sorted
+    local stds (revision; the submitted version used find_turning_pt).
+    Knee: on the curve normalised to [0,1] x [0,1], the point farthest below the chord (Kneedle).
+    The windows below the knee are dominated by noise: their pooled RMS is the gradient-noise std,
+    and the std of their local variances (tau) is the floor of sigma_gs^2 (Eq. 24)."""
+    y = (sort_g_std - sort_g_std[0]) / (sort_g_std[-1] - sort_g_std[0])
+    k = int(np.argmax(np.linspace(0, 1, len(y)) - y))
+    v = sort_g_std[: k + 1] ** 2
+    return float(np.sqrt(np.mean(v))), float(np.std(v))
+
+
 def find_turning_pt(sort_g_std, M, N):
     original_sg = sort_g_std.copy()
 
