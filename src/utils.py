@@ -34,6 +34,23 @@ def sigma_gs(sg, sg_n, floor=1e-8):
 
 LIB_STEP = 2.0  # ratio of consecutive library entries, lambda_i = C 2^i (Eq. 37, revision)
 
+GAUSS_THR = 0.96
+GAUSS_C = 0.5
+
+
+def sigma_mad(HH):
+    # Donoho & Johnstone: median(|HH|) / 0.6745 over the non-zero coefficients (= skimage estimate_sigma)
+    d = np.abs(HH[HH != 0])
+    return float(np.median(d) / 0.6744897501960817)
+
+
+def data_term(sigma_n, HH):
+    """(alpha_n, lambda factor, rho) of the data term: hyper-Laplacian (0.4, 1) or Gaussian (2, c sigma_n^1.2)."""
+    rho = sigma_mad(HH) / sigma_n
+    if rho >= GAUSS_THR:
+        return 2.0, GAUSS_C * sigma_n ** 1.2, rho
+    return 0.4, 1.0, rho
+
 
 def lambda_library(alpha, C, N, step=None):
     # step=None: lambda_i = C 2^(alpha i / 3), the submitted version (kept for the archived main_*.py);

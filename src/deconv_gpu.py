@@ -1,14 +1,3 @@
-"""Optional GPU (CuPy) version of image_ops.deconv that solves the whole lambda library at once.
-
-Same algorithm and float64 arithmetic as image_ops.deconv: mirror padding, look-up tables for the
-w-subproblems (np.interp semantics), FFT solution of the x-subproblem, 9 beta steps x 16 passes, data
-term only on the observed pixels.  The results agree with image_ops.deconv to about 1e-10 (the FFT
-libraries round differently), and the 8-bit outputs are identical.  The lambdas are stacked along a
-batch axis and solved together.
-
-Used by main.py when the environment variable DEBLUR_GPU=1 is set.  Requires an NVIDIA GPU and CuPy,
-which is imported only here.  DEBLUR_GPU_MEM_GB (default 3) bounds the GPU memory of one batch.
-"""
 import os
 
 import numpy as np

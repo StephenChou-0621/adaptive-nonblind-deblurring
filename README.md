@@ -85,6 +85,22 @@ DEBLUR_GPU=1 bash RUN.sh
 ```
   The output images are the same as on the CPU.
 
+### 5. Colour images
+  `main.py` treats a blurred input whose three channels differ as a colour image and restores it in the YCbCr colour space:
+1. The noise is added independently to the R, G and B channels.
+2. The image is converted from RGB to YCbCr (ITU-R BT.601).
+3. The Y, Cb and Cr channels are restored separately.
+4. The result is converted back to RGB.
+
+  The colour experiment of the paper (Table 15) uses four Kodak images (kodim03, kodim05, kodim15 and kodim23) blurred with kernel 1:
+- blurred images: `./data/blur_color/kernel1/`
+- ground truth: `./data/sharp_color/`
+
+  To restore them and compute the colour PSNR and SSIM, run:
+```bash
+bash RUN_color.sh
+```
+
 ---
 
 ## Testing on Custom Data
