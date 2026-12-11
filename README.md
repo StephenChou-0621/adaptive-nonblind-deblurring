@@ -92,7 +92,7 @@ DEBLUR_GPU=1 bash RUN.sh
 3. The Y, Cb and Cr channels are restored separately.
 4. The result is converted back to RGB.
 
-  The colour experiment of the paper (Table 15) uses four Kodak images (kodim03, kodim05, kodim15 and kodim23) blurred with kernel 1:
+  The colour experiment of the paper uses four Kodak images (kodim03, kodim05, kodim15 and kodim23) blurred with kernel 1:
 - blurred images: `./data/blur_color/kernel1/`
 - ground truth: `./data/sharp_color/`
 

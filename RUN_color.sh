@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Colour images of the paper (Table 15): Kodak kodim03, kodim05, kodim15, kodim23 blurred with kernel 1.
+# Colour images of the paper: Kodak kodim03, kodim05, kodim15, kodim23 blurred with kernel 1.
 set -euo pipefail
 for f in data/blur_color/kernel1/*.png; do
   name=$(basename "$f")

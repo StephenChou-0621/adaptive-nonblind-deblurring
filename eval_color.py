@@ -1,4 +1,4 @@
-"""Colour PSNR and SSIM as in Table 15 of the paper: PSNR from the mean squared error over the three
+"""Colour PSNR and SSIM as in the colour experiment of the paper: PSNR from the mean squared error over the three
 channels, SSIM averaged over the channels (full image, data range 1)."""
 import glob
 import os
